@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>EditX Pro</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0a0a1a;--glass:rgba(255,255,255,0.05);--border:rgba(255,255,255,0.1);--blue:#3b82f6;--purple:#9333ea}
+body{background:linear-gradient(135deg,#0a0a1a,#0d0d2b,#0a0a1a);min-height:100vh;font-family:'Segoe UI',sans-serif;color:white}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.1);border-radius:3px}
+.glass{background:var(--glass);backdrop-filter:blur(12px);border:1px solid var(--border);border-radius:16px}
+input,select,textarea{background:rgba(255,255,255,0.06);border:1px solid var(--border);border-radius:10px;padding:9px 13px;color:white;font-size:13px;font-family:'Segoe UI',sans-serif;outline:none;width:100%;transition:border .2s}
+input:focus,select:focus,textarea:focus{border-color:var(--blue)}
+select option{background:#1a1a2e}
+button{cursor:pointer;font-family:'Segoe UI',sans-serif}
+.grad{background:linear-gradient(135deg,var(--blue),var(--purple));color:white;border:none}
+.hidden{display:none!important}
+header{position:sticky;top:0;z-index:100;background:rgba(0,0,0,0.5);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:12px 20px}
+.hinner{max-width:1100px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.nav-btn{padding:6px 14px;border-radius:9px;font-size:12px;font-weight:600;border:1px solid rgba(255,255,255,0.08);background:rgba(255,255,255,0.03);color:rgba(255,255,255,0.4);cursor:pointer;transition:all .2s}
+.nav-btn.active{background:rgba(59,130,246,0.2);color:#60a5fa;border-color:rgba(59,130,246,0.4)}
+main{max-width:1100px;margin:0 auto;padding:24px 16px}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:14px;margin-bottom:26px}
+.stat{padding:18px}
+.cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(268px,1fr));gap:16px}
+.editor-card{padding:18px;position:relative;transition:border .2s}
+.editor-card:hover{border-color:rgba(59,130,246,0.3)}
+.avatar{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:14px;flex-shrink:0}
+.badge{padding:2px 9px;border-radius:20px;font-size:11px;font-weight:600;border:1px solid}
+.sw{font-size:10px;font-weight:700;padding:2px 6px;border-radius:6px;color:white}
+.modal-bg{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,0.75);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto}
+.modal{max-width:600px;width:100%;padding:26px;margin:auto}
+.chip-pick{display:flex;flex-wrap:wrap;gap:7px;margin-top:4px}
+.chip{padding:5px 12px;border-radius:20px;font-size:12px;border:1px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.04);color:rgba(255,255,255,0.5);cursor:pointer}
+.chip.bl{border-color:#3b82f6;background:rgba(59,130,246,0.25);color:#93c5fd}
+.chip.pu{border-color:#9333ea;background:rgba(147,51,234,0.25);color:#c084fc}
+.stars span{font-size:20px;cursor:pointer}
+#notif{position:fixed;top:16px;right:16px;z-index:999;padding:11px 18px;border-radius:11px;font-size:13px;font-weight:600;display:none}
+/* Sheets import panel */
+.import-panel{padding:26px}
+.big-input{font-size:14px;padding:14px 16px;border-radius:14px;background:rgba(255,255,255,0.06);border:2px solid rgba(255,255,255,0.12);width:100%;color:white;font-family:'Segoe UI',sans-serif;outline:none;transition:border .2s}
+.big-input:focus{border-color:var(--blue)}
+.sync-btn{width:100%;background:linear-gradient(135deg,#3b82f6,#9333ea);color:white;border:none;padding:15px;border-radius:14px;font-size:15px;font-weight:700;margin-top:14px;transition:opacity .2s}
+.sync-btn:hover{opacity:.9}
+.sync-btn:disabled{opacity:.45;cursor:not-allowed}
+.step-row{display:flex;gap:12px;align-items:flex-start;margin-bottom:12px;font-size:13px;color:rgba(255,255,255,0.6);line-height:1.5}
+.sn{background:linear-gradient(135deg,#3b82f6,#9333ea);border-radius:50%;width:24px;height:24px;min-width:24px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
+.result-box{margin-top:14px;padding:14px 16px;border-radius:12px;font-size:13px}
+.col-map{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.col-row{background:rgba(255,255,255,0.04);border-radius:8px;padding:8px 12px;font-size:12px;display:flex;justify-content:space-between;align-items:center}
+.col-key{color:rgba(255,255,255,0.4)}
+.col-val{color:#60a5fa;font-weight:600}
+@media(max-width:600px){.col-map{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div id="notif"></div>
+
+<header>
+  <div class="hinner">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div class="avatar grad" style="border-radius:10px;font-size:16px;font-weight:900;width:38px;height:38px">E</div>
+      <div>
+        <div style="font-weight:900;font-size:15px;background:linear-gradient(to right,#60a5fa,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent">EditX Pro</div>
+        <div style="font-size:11px;color:rgba(255,255,255,0.3)">Editor Manager</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:5px;flex-wrap:wrap">
+      <button class="nav-btn active" onclick="showTab('dashboard',this)">Dashboard</button>
+      <button class="nav-btn" onclick="showTab('editors',this)">Editors</button>
+      <button class="nav-btn" onclick="showTab('favorites',this)">♥ Fav</button>
+      <button class="nav-btn" onclick="showTab('import',this)">📊 Sheets Import</button>
+    </div>
+    <div style="display:flex;gap:7px">
+      <button onclick="exportCSV()" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.12);color:rgba(255,255,255,0.5);padding:7px 12px;border-radius:9px;font-size:12px">↓ CSV</button>
+      <button class="grad" onclick="openForm()" style="padding:8px 16px;border-radius:10px;font-size:13px;font-weight:700">+ Add</button>
+    </div>
+  </div>
+</header>
+
+<main>
+
+<!-- DASHBOARD -->
+<div id="tab-dashboard">
+  <h2 style="font-size:22px;font-weight:900;margin-bottom:4px">Dashboard <span style="background:linear-gradient(to right,#60a5fa,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent">Overview</span></h2>
+  <p style="color:rgba(255,255,255,.35);font-size:13px;margin-bottom:20px">Manage your editing team</p>
+  <div class="stats-grid" id="stats-grid"></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+    <h3 style="font-size:16px;font-weight:700">Top Rated Editors</h3>
+    <button onclick="showTab('editors',document.querySelectorAll('.nav-btn')[1])" style="background:none;border:none;color:#60a5fa;font-size:13px">View All →</button>
+  </div>
+  <div class="cards-grid" id="dash-cards"></div>
+</div>
+
+<!-- EDITORS -->
+<div id="tab-editors" class="hidden">
+  <h2 style="font-size:22px;font-weight:900;margin-bottom:4px">All <span style="background:linear-gradient(to right,#60a5fa,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent">Editors</span></h2>
+  <p style="color:rgba(255,255,255,.35);font-size:13px;margin-bottom:16px" id="ed-count"></p>
+  <div class="glass" style="padding:14px;margin-bottom:18px">
+    <input id="search-inp" placeholder="🔍 Search name, username, phone..." oninput="renderEditors()" style="margin-bottom:10px">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:8px">
+      <select id="f-sw" onchange="renderEditors()"><option value="">All Software</option><option>Adobe Premiere Pro</option><option>After Effects</option><option>CapCut</option><option>DaVinci Resolve</option><option>Final Cut Pro</option><option>Photoshop</option><option>Canva</option></select>
+      <select id="f-sk" onchange="renderEditors()"><option value="">All Skills</option><option>Beginner</option><option>Intermediate</option><option>Pro</option><option>Expert</option></select>
+      <select id="f-av" onchange="renderEditors()"><option value="">All Status</option><option>Free</option><option>Busy</option></select>
+      <select id="f-src" onchange="renderEditors()"><option value="">All Sources</option><option value="Google Sheets">📊 Google Sheets</option><option value="Manual">✋ Manual</option></select>
+      <select id="f-so" onchange="renderEditors()"><option value="">Sort By</option><option value="rating">Rating ★</option><option value="price_asc">Price ↑</option><option value="price_desc">Price ↓</option><option value="delivery">Fastest</option></select>
+      <button onclick="clearF()" style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:rgba(255,255,255,.5);border-radius:10px;padding:9px;font-size:12px">Clear</button>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <input type="number" id="f-min" placeholder="Min ₹" oninput="renderEditors()">
+      <input type="number" id="f-max" placeholder="Max ₹" oninput="renderEditors()">
+    </div>
+  </div>
+  <div class="cards-grid" id="editors-grid"></div>
+</div>
+
+<!-- FAVORITES -->
+<div id="tab-favorites" class="hidden">
+  <h2 style="font-size:22px;font-weight:900;margin-bottom:4px">♥ <span style="background:linear-gradient(to right,#60a5fa,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent">Favorites</span></h2>
+  <p style="color:rgba(255,255,255,.35);font-size:13px;margin-bottom:16px" id="fav-count"></p>
+  <div class="cards-grid" id="fav-grid"></div>
+</div>
+
+<!-- SHEETS IMPORT TAB -->
+<div id="tab-import" class="hidden">
+  <h2 style="font-size:22px;font-weight:900;margin-bottom:4px">📊 <span style="background:linear-gradient(to right,#60a5fa,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent">Google Sheets Import</span></h2>
+  <p style="color:rgba(255,255,255,.35);font-size:13px;margin-bottom:20px">Sirf Spreadsheet link paste karo — editors automatically add ho jayenge</p>
+
+  <div class="glass import-panel" style="max-width:680px;margin-bottom:20px">
+    <!-- Step guide -->
+    <div style="margin-bottom:20px">
+      <div style="font-size:12px;color:rgba(255,255,255,0.4);font-weight:600;text-transform:uppercase;letter-spacing:1px;margin-bottom:12px">Ek Baar Setup — 2 Steps</div>
+      <div class="step-row">
+        <div class="sn">1</div>
+        <span>Google Sheets open karo → <b style="color:white">File → Share → Publish to web</b> → Sheet1 → CSV format → <b style="color:white">Publish</b> → link copy karo</span>
+      </div>
+      <div class="step-row">
+        <div class="sn">2</div>
+        <span>Ya seedha Spreadsheet URL paste karo neeche — app automatically convert kar lega ✅</span>
+      </div>
+    </div>
+
+    <!-- URL Input -->
+    <label style="display:block;font-size:11px;color:rgba(255,255,255,0.4);font-weight:600;margin-bottom:8px;text-transform:uppercase;letter-spacing:1px">Google Spreadsheet URL / Published CSV Link</label>
+    <input class="big-input" id="sheet-url" placeholder="https://docs.google.com/spreadsheets/d/YOUR_ID/..." value="">
+
+    <!-- Column mapping preview -->
+    <div id="col-preview" class="hidden" style="margin-top:16px">
+      <div style="font-size:12px;color:rgba(255,255,255,0.4);font-weight:600;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px">Detected Columns</div>
+      <div class="col-map" id="col-map-grid"></div>
+    </div>
+
+    <!-- Auto-sync toggle -->
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-top:16px;padding:12px 14px;background:rgba(255,255,255,0.04);border-radius:10px;border:1px solid rgba(255,255,255,0.08)">
+      <div>
+        <div style="font-size:13px;font-weight:600">Auto Sync</div>
+        <div style="font-size:11px;color:rgba(255,255,255,0.35);margin-top:2px">Tab open hone par auto refresh</div>
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+        <input type="checkbox" id="auto-sync-chk" style="width:auto;background:none;border:none;padding:0" onchange="toggleAutoSync()">
+        <span style="font-size:12px;color:rgba(255,255,255,0.5)">Enable</span>
+      </label>
+    </div>
+
+    <button class="sync-btn" id="sync-btn" onclick="doImport()">🔄 Import from Google Sheets</button>
+
+    <!-- Result -->
+    <div id="import-result" class="hidden result-box"></div>
+  </div>
+
+  <!-- Last import info -->
+  <div class="glass" style="padding:18px;max-width:680px" id="last-import-info">
+    <div style="font-size:13px;font-weight:700;margin-bottom:10px;color:rgba(255,255,255,0.7)">📋 Import History</div>
+    <div id="import-history-list" style="font-size:13px;color:rgba(255,255,255,0.35)">No imports yet.</div>
+  </div>
+</div>
+
+</main>
+
+<!-- FAB -->
+<button class="grad" onclick="openForm()" style="position:fixed;bottom:24px;right:24px;width:54px;height:54px;border-radius:50%;font-size:24px;box-shadow:0 8px 30px rgba(59,130,246,0.4);z-index:50;border:none">+</button>
+
+<!-- EDITOR FORM MODAL -->
+<div id="form-modal" class="modal-bg hidden">
+  <div class="glass modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+      <h2 id="form-title" style="font-size:17px;font-weight:800;background:linear-gradient(to right,#60a5fa,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent">Add Editor</h2>
+      <button onclick="closeForm()" style="background:none;border:none;color:rgba(255,255,255,0.4);font-size:20px">✕</button>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div><label style="font-size:11px;color:rgba(255,255,255,.4);font-weight:600;display:block;margin-bottom:5px;text-transform:uppercase;letter-spacing:.8px">Full Name</label><input id="f-name" placeholder="Full Name"></div>
+      <div><label style="font-size:11px;color:rgba(255,255,255,.4);font-weight:600;display:block;margin-bottom:5px;text-transform:uppercase;letter-spacing:.8px">Username</label><input id="f-un" placeholder="@username"></div>
+      <div><label style="font-size:11px;color:rgba(255,255,255,.4);font-weight:600;display:block;margin-bottom:5px;text-transform:uppercase;letter-spacing:.8px">Phone</label><input id="f-ph" type="tel" placeholder="Phone"></div>
+      <div><label style="font-size:11px;color:rgba(255,255,255,.4);font-weight:600;display:block;margin-bottom:5px;text-transform:uppercase;letter-spacing:.8px">Email</label><input id="f-em" type="email" placeholder="Email"></div>
+      <div><label style="font-size:11px;color:rgba(255,255,255,.4);font-weight:600;display:block;margin-bottom:5px;text-transform:uppercase;letter-spacing:.8px">City</label><input id="f-ci" placeholder="City, Country"></div>
+      <div><label style="font-size:11px;color:rgba(255,255,255,.4);font-weight:600;display:block;margin-bottom:5px;text-transform:uppercase;letter-spacing:.8px">Experience</label><input id="f-ex" placeholder="e.g. 2 Years"></div>
+      <div><label style="font-size:11px;color:rgba(255,255,255,.4);font-weight:600;display:block;margin-bottom:5px;text-transform:uppercase;letter-spacing:.8px">Price (₹)</label><input id="f-pr" type="number" placeholder="1500"></div>
+      <div><label style="font-size:11px;color:rgba(255,255,255,.4);font-weight:600;display:block;margin-bottom:5px;text-transform:uppercase;letter-spacing:.8px">Portfolio</label><input id="f-po" placeholder="https://..."></div>
+      <div><label style="font-size:11px;color:rgba(255,255,255,.4);font-weight:600;display:block;margin-bottom:5px;text-transform:uppercase;letter-spacing:.8px">Skill</label><select id="f-sl"><option>Beginner</option><option>Intermediate</option><option>Pro</option><option>Expert</option></select></div>
+      <div><label style="font-size:11px;color:rgba(255,255,255,.4);font-weight:600;display:block;margin-bottom:5px;text-transform:uppercase;letter-spacing:.8px">Status</label><select id="f-av2"><option>Free</option><option>Busy</option></select></div>
+      <div><label style="font-size:11px;color:rgba(255,255,255,.4);font-weight:600;display:block;margin-bottom:5px;text-transform:uppercase;letter-spacing:.8px">Delivery</label><select id="f-dl"><option>6 Hours</option><option>12 Hours</option><option>24 Hours</option><option>2 Days</option></select></div>
+      <div><label style="font-size:11px;color:rgba(255,255,255,.4);font-weight:600;display:block;margin-bottom:5px;text-transform:uppercase;letter-spacing:.8px">Rating</label><div class="stars" id="star-pick"><span onclick="setStar(1)">★</span><span onclick="setStar(2)">★</span><span onclick="setStar(3)">★</span><span onclick="setStar(4)">★</span><span onclick="setStar(5)">★</span></div></div>
+    </div>
+    <div style="margin-top:12px"><label style="font-size:11px;color:rgba(255,255,255,.4);font-weight:600;display:block;margin-bottom:5px;text-transform:uppercase;letter-spacing:.8px">Editing Types</label><div class="chip-pick" id="et-pick"></div></div>
+    <div style="margin-top:12px"><label style="font-size:11px;color:rgba(255,255,255,.4);font-weight:600;display:block;margin-bottom:5px;text-transform:uppercase;letter-spacing:.8px">Software</label><div class="chip-pick" id="sw-pick"></div></div>
+    <div style="margin-top:12px"><label style="font-size:11px;color:rgba(255,255,255,.4);font-weight:600;display:block;margin-bottom:5px;text-transform:uppercase;letter-spacing:.8px">Notes</label><textarea id="f-no" style="height:65px;resize:vertical;width:100%" placeholder="Notes..."></textarea></div>
+    <div style="display:flex;gap:10px;margin-top:18px">
+      <button onclick="closeForm()" style="flex:1;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);color:rgba(255,255,255,.6);padding:12px;border-radius:10px;font-size:14px">Cancel</button>
+      <button class="grad" onclick="saveEditor()" style="flex:1;padding:12px;border-radius:10px;font-size:14px">💾 Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- PROFILE MODAL -->
+<div id="profile-modal" class="modal-bg hidden">
+  <div class="glass modal" style="max-width:400px">
+    <div id="profile-content"></div>
+    <button onclick="document.getElementById('profile-modal').classList.add('hidden')" style="width:100%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:rgba(255,255,255,.5);padding:10px;border-radius:10px;cursor:pointer;font-size:13px;margin-top:10px">Close</button>
+  </div>
+</div>
+
+<script>
+let editors = JSON.parse(localStorage.getItem('editx_editors')||'[]');
+let editId=null, curRating=0, selET=[], selSW=[];
+let importHistory = JSON.parse(localStorage.getItem('editx_import_history')||'[]');
+
+const ET=['Reels Editing','YouTube Long Video','Gaming Edit','Cinematic Edit','Wedding Edit','Documentary','Thumbnail Design'];
+const SW=['Adobe Premiere Pro','After Effects','CapCut','DaVinci Resolve','Final Cut Pro','Photoshop','Canva'];
+const SWA={'Adobe Premiere Pro':'Pr','After Effects':'Ae','CapCut':'CC','DaVinci Resolve':'DV','Final Cut Pro':'FC','Photoshop':'Ps','Canva':'Ca'};
+const SWC={'Pr':'#1a5fb4','Ae':'#4a148c','CC':'#00796b','DV':'#e65100','FC':'#37474f','Ps':'#0d47a1','Ca':'#00838f'};
+const BC={Free:{bg:'rgba(16,185,129,.18)',c:'#34d399',b:'rgba(16,185,129,.3)'},Busy:{bg:'rgba(239,68,68,.18)',c:'#f87171',b:'rgba(239,68,68,.3)'},Expert:{bg:'rgba(147,51,234,.18)',c:'#c084fc',b:'rgba(147,51,234,.3)'},Pro:{bg:'rgba(59,130,246,.18)',c:'#60a5fa',b:'rgba(59,130,246,.3)'},Intermediate:{bg:'rgba(245,158,11,.18)',c:'#fbbf24',b:'rgba(245,158,11,.3)'},Beginner:{bg:'rgba(107,114,128,.18)',c:'#9ca3af',b:'rgba(107,114,128,.3)'}};
+
+function saveAll(){localStorage.setItem('editx_editors',JSON.stringify(editors));}
+function notify(msg,ok=true){
+  const n=document.getElementById('notif');
+  n.textContent=(ok?'✅ ':'❌ ')+msg;
+  n.style.cssText='display:block;position:fixed;top:16px;right:16px;z-index:999;padding:11px 18px;border-radius:11px;font-size:13px;font-weight:600;background:'+(ok?'rgba(16,185,129,.18)':'rgba(239,68,68,.18)')+';border:1px solid '+(ok?'rgba(16,185,129,.35)':'rgba(239,68,68,.35)')+';color:'+(ok?'#34d399':'#f87171');
+  setTimeout(()=>n.style.display='none',3000);
+}
+function badge(t){const b=BC[t]||{bg:'rgba(255,255,255,.08)',c:'rgba(255,255,255,.5)',b:'rgba(255,255,255,.15)'};return'<span class="badge" style="background:'+b.bg+';color:'+b.c+';border-color:'+b.b+'">'+t+'</span>';}
+function stars(r){return[1,2,3,4,5].map(i=>'<span style="color:'+(i<=r?'#facc15':'rgba(255,255,255,.2)')+'">★</span>').join('');}
+function ini(n){return n.split(' ').map(x=>x[0]).join('').slice(0,2).toUpperCase();}
+function swChips(arr){return arr.map(s=>{const a=SWA[s]||s.slice(0,2);return'<span class="sw" style="background:'+(SWC[a]||'#333')+'" title="'+s+'">'+a+'</span>';}).join('');}
+function sourceBadge(src){
+  if(src==='Google Sheets')return'<span class="badge" style="background:rgba(16,185,129,.15);color:#34d399;border-color:rgba(16,185,129,.3);font-size:10px">📊 Sheets</span>';
+  return'';
+}
+
+function editorCard(e){
+  return'<div class="glass editor-card">'+
+    '<button onclick="toggleFav('+e.id+')" style="position:absolute;top:12px;right:12px;background:none;border:none;font-size:17px;cursor:pointer;color:'+(e.favorite?'#facc15':'rgba(255,255,255,.2)')+'">'+( e.favorite?'♥':'♡')+'</button>'+
+    '<div style="display:flex;align-items:center;gap:11px;margin-bottom:11px">'+
+      '<div class="avatar grad">'+ini(e.name)+'</div>'+
+      '<div><div style="font-weight:700;font-size:14px;color:white">'+e.name+'</div>'+
+      '<div style="color:#60a5fa;font-size:12px">'+e.username+'</div>'+
+      '<div style="color:rgba(255,255,255,.3);font-size:11px">'+e.phone+'</div></div>'+
+    '</div>'+
+    '<div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:9px">'+badge(e.availability)+badge(e.skillLevel)+
+    '<span class="badge" style="background:rgba(99,102,241,.18);color:#818cf8;border-color:rgba(99,102,241,.3)">⚡'+e.deliverySpeed+'</span>'+sourceBadge(e.source)+'</div>'+
+    '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px">'+swChips(e.software)+'</div>'+
+    '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:11px">'+e.editingTypes.slice(0,2).map(t=>'<span style="font-size:11px;color:rgba(255,255,255,.4);background:rgba(255,255,255,.05);padding:2px 8px;border-radius:20px;border:1px solid rgba(255,255,255,.1)">'+t+'</span>').join('')+'</div>'+
+    '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px"><div>'+stars(e.rating)+'</div><span style="color:#34d399;font-weight:700;font-size:14px">₹'+e.price+'</span></div>'+
+    '<div style="display:flex;gap:5px;flex-wrap:wrap">'+
+      '<button class="grad" onclick="openProfile('+e.id+')" style="flex:1;padding:7px;border-radius:9px;font-size:11px">Profile</button>'+
+      '<a href="tel:'+e.phone+'" style="background:rgba(255,255,255,.08);color:white;padding:7px 9px;border-radius:9px;font-size:12px;text-decoration:none;border:1px solid rgba(255,255,255,.12)">📞</a>'+
+      '<a href="https://wa.me/91'+e.phone+'" target="_blank" style="background:rgba(16,185,129,.2);color:#34d399;padding:7px 9px;border-radius:9px;font-size:11px;text-decoration:none;border:1px solid rgba(16,185,129,.3)">WA</a>'+
+      '<button onclick="openForm('+e.id+')" style="background:rgba(59,130,246,.2);color:#60a5fa;border:1px solid rgba(59,130,246,.3);padding:7px 9px;border-radius:9px;font-size:12px">✎</button>'+
+      '<button onclick="delEditor('+e.id+')" style="background:rgba(239,68,68,.2);color:#f87171;border:1px solid rgba(239,68,68,.3);padding:7px 9px;border-radius:9px;font-size:12px">🗑</button>'+
+    '</div></div>';
+}
+
+function renderDashboard(){
+  const t=editors.length,a=editors.filter(e=>e.availability==='Free').length,b=editors.filter(e=>e.availability==='Busy').length,s=editors.filter(e=>e.source==='Google Sheets').length;
+  document.getElementById('stats-grid').innerHTML=
+    sc(t,'Total Editors','#3b82f6')+sc(a,'Available','#10b981')+sc(b,'Busy','#ef4444')+sc(s,'From Sheets','#8b5cf6');
+  const g=document.getElementById('dash-cards');
+  const top=[...editors].sort((a,b)=>b.rating-a.rating).slice(0,6);
+  g.innerHTML=top.length?top.map(editorCard).join(''):'<div style="grid-column:1/-1;text-align:center;padding:60px;color:rgba(255,255,255,.3)"><div style="font-size:40px;margin-bottom:10px">🎬</div><p style="font-size:15px;font-weight:600">No editors yet</p><p style="font-size:12px;margin-top:5px">Import from Sheets or click + Add</p></div>';
+}
+
+function sc(v,l,c){return'<div class="glass stat"><div style="font-size:26px;font-weight:900;color:'+c+'">'+v+'</div><div style="font-size:12px;color:rgba(255,255,255,.4);margin-top:3px">'+l+'</div></div>';}
+
+function getFilt(fav){
+  let arr=[...editors];
+  if(fav)arr=arr.filter(e=>e.favorite);
+  const s=(document.getElementById('search-inp')||{value:''}).value.toLowerCase();
+  if(s)arr=arr.filter(e=>e.name.toLowerCase().includes(s)||e.username.toLowerCase().includes(s)||e.phone.includes(s));
+  const fw=v('f-sw'),fk=v('f-sk'),fa=v('f-av'),fs=v('f-src'),fo=v('f-so');
+  const mn=parseFloat(v('f-min'))||0,mx=parseFloat(v('f-max'))||Infinity;
+  if(fw)arr=arr.filter(e=>e.software.includes(fw));
+  if(fk)arr=arr.filter(e=>e.skillLevel===fk);
+  if(fa)arr=arr.filter(e=>e.availability===fa);
+  if(fs)arr=arr.filter(e=>e.source===fs);
+  if(mn)arr=arr.filter(e=>parseFloat(e.price)>=mn);
+  if(mx<Infinity)arr=arr.filter(e=>parseFloat(e.price)<=mx);
+  if(fo==='rating')arr.sort((a,b)=>b.rating-a.rating);
+  if(fo==='price_asc')arr.sort((a,b)=>parseFloat(a.price)-parseFloat(b.price));
+  if(fo==='price_desc')arr.sort((a,b)=>parseFloat(b.price)-parseFloat(a.price));
+  if(fo==='delivery'){const o={'6 Hours':1,'12 Hours':2,'24 Hours':3,'2 Days':4};arr.sort((a,b)=>(o[a.deliverySpeed]||9)-(o[b.deliverySpeed]||9));}
+  return arr;
+}
+
+function v(id){const el=document.getElementById(id);return el?el.value:'';}
+
+function renderEditors(){
+  const arr=getFilt(false);
+  document.getElementById('ed-count').textContent=arr.length+' editor'+(arr.length!==1?'s':'')+' found';
+  document.getElementById('editors-grid').innerHTML=arr.length?arr.map(editorCard).join(''):'<div style="grid-column:1/-1;text-align:center;padding:60px;color:rgba(255,255,255,.3)"><div style="font-size:40px;margin-bottom:10px">🔍</div><p>No editors found</p></div>';
+}
+
+function renderFav(){
+  const arr=editors.filter(e=>e.favorite);
+  document.getElementById('fav-count').textContent=arr.length+' favorite'+(arr.length!==1?'s':'');
+  document.getElementById('fav-grid').innerHTML=arr.length?arr.map(editorCard).join(''):'<div style="text-align:center;padding:60px;color:rgba(255,255,255,.3)"><div style="font-size:40px;margin-bottom:10px">♡</div><p>No favorites yet</p></div>';
+}
+
+function showTab(name,btn){
+  ['dashboard','editors','favorites','import'].forEach(t=>document.getElementById('tab-'+t).classList.add('hidden'));
+  document.getElementById('tab-'+name).classList.remove('hidden');
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  if(btn)btn.classList.add('active');
+  if(name==='dashboard')renderDashboard();
+  if(name==='editors')renderEditors();
+  if(name==='favorites')renderFav();
+  if(name==='import')renderImportHistory();
+}
+
+function clearF(){['f-sw','f-sk','f-av','f-src','f-so'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});['f-min','f-max','search-inp'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});renderEditors();}
+
+// ─── GOOGLE SHEETS IMPORT ─────────────────────────────
+
+// Convert any Google Sheets URL to CSV export URL
+function toCSVUrl(raw){
+  raw=raw.trim();
+  // Already a CSV publish link
+  if(raw.includes('output=csv'))return raw;
+  // Standard sheets URL: extract ID
+  const m=raw.match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/);
+  if(m){
+    const id=m[1];
+    // Get gid (sheet tab) if present
+    const gidM=raw.match(/[#&?]gid=(\d+)/);
+    const gid=gidM?gidM[1]:'0';
+    return'https://docs.google.com/spreadsheets/d/'+id+'/export?format=csv&gid='+gid;
+  }
+  return raw; // hope it's already a CSV url
+}
+
+// Column header aliases → app fields
+const COL_MAP={
+  name:['full name','name','editor name','fullname'],
+  username:['username','instagram','instagram id','insta','handle','@'],
+  phone:['phone','phone number','mobile','contact','whatsapp'],
+  email:['email','email address','mail'],
+  city:['city','city / country','location','country','city/country'],
+  experience:['experience','exp','years of experience','experience (months / years)'],
+  editingTypes:['editing type','editing types','edit type','type of editing','type'],
+  software:['software','software used','tools','tools used'],
+  skillLevel:['skill level','skill','level','expertise'],
+  price:['price','price per video','rate','charges','fee','pricing'],
+  availability:['availability','status','available'],
+  deliverySpeed:['delivery speed','delivery','turnaround','speed','time'],
+  portfolio:['portfolio','portfolio link','portfolio url','work','showreel'],
+  notes:['notes','note','remarks','additional info','comments'],
+  rating:['rating','stars','score'],
+};
+
+function matchCol(header){
+  const h=header.toLowerCase().trim();
+  for(const[field,aliases]of Object.entries(COL_MAP)){
+    if(aliases.some(a=>h.includes(a)||a.includes(h)))return field;
+  }
+  return null;
+}
+
+function parseMulti(val){
+  if(!val)return[];
+  return String(val).split(/[,;|]+/).map(s=>s.trim()).filter(Boolean);
+}
+
+function mapRow(headers, row){
+  const obj={};
+  headers.forEach((h,i)=>{const f=matchCol(h);if(f)obj[f]=row[i]||'';});
+  return{
+    id:'gs_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),
+    name:        obj.name||'',
+    username:    obj.username||'',
+    phone:       obj.phone||'',
+    email:       obj.email||'',
+    city:        obj.city||'',
+    experience:  obj.experience||'',
+    editingTypes:parseMulti(obj.editingTypes||''),
+    software:    parseMulti(obj.software||''),
+    skillLevel:  obj.skillLevel||'Beginner',
+    price:       String(obj.price||'0'),
+    availability:obj.availability||'Free',
+    deliverySpeed:obj.deliverySpeed||'24 Hours',
+    portfolio:   obj.portfolio||'',
+    notes:       obj.notes||'',
+    rating:      parseInt(obj.rating)||0,
+    favorite:    false,
+    source:      'Google Sheets',
+    importedAt:  new Date().toISOString(),
+  };
+}
+
+function parseCSV(text){
+  const lines=text.split('\n').filter(l=>l.trim());
+  if(lines.length<2)return[];
+  // Parse header
+  const headers=parseCSVLine(lines[0]);
+  const rows=[];
+  for(let i=1;i<lines.length;i++){
+    const row=parseCSVLine(lines[i]);
+    if(row.some(c=>c.trim()))rows.push(row);
+  }
+  return{headers,rows};
+}
+
+function parseCSVLine(line){
+  const result=[]; let cur=''; let inQ=false;
+  for(let i=0;i<line.length;i++){
+    const ch=line[i];
+    if(ch==='"'){if(inQ&&line[i+1]==='"'){cur+='"';i++;}else inQ=!inQ;}
+    else if(ch===','&&!inQ){result.push(cur.trim());cur='';}
+    else cur+=ch;
+  }
+  result.push(cur.trim());
+  return result;
+}
+
+function isDup(incoming){
+  return editors.find(e=>
+    (incoming.phone&&incoming.phone===e.phone)||
+    (incoming.email&&incoming.email===e.email)
+  );
+}
+
+async function doImport(){
+  const rawUrl=document.getElementById('sheet-url').value.trim();
+  if(!rawUrl){notify('Spreadsheet URL paste karo!',false);return;}
+  const btn=document.getElementById('sync-btn');
+  const resBox=document.getElementById('import-result');
+  btn.disabled=true;btn.textContent='⏳ Importing...';
+  resBox.classList.add('hidden');
+  try{
+    const csvUrl=toCSVUrl(rawUrl);
+    // Use a CORS proxy for browser-side fetch
+    // Try multiple CORS proxies in order
+    const proxies=[
+      'https://corsproxy.io/?'+encodeURIComponent(csvUrl),
+      'https://api.allorigins.win/raw?url='+encodeURIComponent(csvUrl),
+      'https://cors-anywhere.herokuapp.com/'+csvUrl,
+    ];
+    let text='', fetchOk=false;
+    for(const proxyUrl of proxies){
+      try{
+        const res=await fetch(proxyUrl,{headers:{'X-Requested-With':'XMLHttpRequest'}});
+        if(res.ok){text=await res.text();if(text&&text.trim().length>10){fetchOk=true;break;}}
+      }catch(e){continue;}
+    }
+    if(!fetchOk||!text||text.trim().length<10)throw new Error('Sheet fetch nahi hua. Check karo: 1) Sheet publicly shared hai? 2) Internet connected hai?');
+    const {headers,rows}=parseCSV(text);
+
+    // Show column preview
+    showColPreview(headers);
+
+    let added=0,updated=0,skipped=0;
+    for(const row of rows){
+      if(!row.length||row.every(c=>!c))continue;
+      const mapped=mapRow(headers,row);
+      if(!mapped.name){skipped++;continue;}
+      const dup=isDup(mapped);
+      if(dup){
+        const idx=editors.findIndex(e=>e.id===dup.id);
+        editors[idx]={...mapped,id:dup.id,rating:dup.rating,favorite:dup.favorite};
+        updated++;
+      }else{
+        editors.push(mapped);added++;
+      }
+    }
+    saveAll();
+    // Log history
+    const entry={url:rawUrl,added,updated,skipped,total:rows.length,at:new Date().toISOString()};
+    importHistory.unshift(entry);
+    if(importHistory.length>10)importHistory=importHistory.slice(0,10);
+    localStorage.setItem('editx_import_history',JSON.stringify(importHistory));
+    renderImportHistory();
+    renderDashboard();renderEditors();renderFav();
+    resBox.style.cssText='display:block;background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.3);color:#34d399;padding:14px 16px;border-radius:12px;font-size:13px;margin-top:14px';
+    resBox.innerHTML='✅ <b>Import Successful!</b><br>'+added+' new editors added &nbsp;|&nbsp; '+updated+' updated &nbsp;|&nbsp; '+skipped+' skipped (no name)';
+    resBox.classList.remove('hidden');
+    notify(added+' editors added, '+updated+' updated!');
+  }catch(err){
+    resBox.style.cssText='display:block;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.3);color:#f87171;padding:14px 16px;border-radius:12px;font-size:13px;margin-top:14px';
+    resBox.innerHTML='❌ <b>Error:</b> '+err.message+'<br><small style="opacity:.7">Make sure sheet is publicly accessible: Share → Anyone with link → Viewer</small>';
+    resBox.classList.remove('hidden');
+    notify(err.message,false);
+  }finally{
+    btn.disabled=false;btn.textContent='🔄 Import from Google Sheets';
+  }
+}
+
+function showColPreview(headers){
+  const grid=document.getElementById('col-map-grid');
+  grid.innerHTML=headers.map(h=>{
+    const mapped=matchCol(h);
+    return'<div class="col-row"><span style="color:rgba(255,255,255,0.7)">'+h+'</span><span class="col-val">'+(mapped?'→ '+mapped:'<span style="color:rgba(255,255,255,0.25)">ignored</span>')+'</span></div>';
+  }).join('');
+  document.getElementById('col-preview').classList.remove('hidden');
+}
+
+function renderImportHistory(){
+  const el=document.getElementById('import-history-list');
+  if(!importHistory.length){el.textContent='No imports yet.';return;}
+  el.innerHTML=importHistory.map(h=>'<div style="background:rgba(255,255,255,.04);border-radius:9px;padding:10px 13px;margin-bottom:8px;border:1px solid rgba(255,255,255,.07)">'+
+    '<div style="font-size:12px;color:rgba(255,255,255,.7);margin-bottom:4px">'+new Date(h.at).toLocaleString()+'</div>'+
+    '<div style="font-size:12px;display:flex;gap:12px">'+
+      '<span style="color:#34d399">+'+h.added+' added</span>'+
+      '<span style="color:#60a5fa">↺ '+h.updated+' updated</span>'+
+      '<span style="color:rgba(255,255,255,.3)">'+h.total+' total rows</span>'+
+    '</div></div>'
+  ).join('');
+}
+
+function toggleAutoSync(){
+  const checked=document.getElementById('auto-sync-chk').checked;
+  localStorage.setItem('editx_auto_sync',checked?'1':'0');
+}
+
+// Load saved URL on page open
+window.addEventListener('load',()=>{
+  const saved=localStorage.getItem('editx_sheet_url')||'';
+  if(saved)document.getElementById('sheet-url').value=saved;
+  document.getElementById('sheet-url').addEventListener('input',function(){
+    localStorage.setItem('editx_sheet_url',this.value);
+  });
+  const as=localStorage.getItem('editx_auto_sync')==='1';
+  document.getElementById('auto-sync-chk').checked=as;
+  // Auto sync on open if enabled
+  if(as&&saved){doImport();}
+});
+
+// ─── EDITOR FORM ───────────────────────────────────────
+function buildChips(cid,items,sel,cls){
+  document.getElementById(cid).innerHTML=items.map(it=>'<span class="chip'+(sel.includes(it)?' '+cls:'')+'" onclick="toggleChip(this,\''+it+'\',\''+cid+'\',\''+cls+'\')">'+it+'</span>').join('');
+}
+function toggleChip(el,v,cid,cls){
+  const a=cid==='et-pick'?selET:selSW;
+  const i=a.indexOf(v);
+  if(i>=0){a.splice(i,1);el.classList.remove(cls);}else{a.push(v);el.classList.add(cls);}
+}
+function setStar(n){curRating=n;document.querySelectorAll('#star-pick span').forEach((s,i)=>s.style.color=i<n?'#facc15':'rgba(255,255,255,.2)');}
+function openForm(id=null){
+  editId=id;selET=[];selSW=[];curRating=0;
+  document.getElementById('form-title').textContent=id?'Edit Editor':'Add New Editor';
+  ['f-name','f-un','f-ph','f-em','f-ci','f-ex','f-pr','f-po','f-no'].forEach(i=>document.getElementById(i).value='');
+  ['f-sl','f-av2','f-dl'].forEach(i=>document.getElementById(i).selectedIndex=0);
+  document.querySelectorAll('#star-pick span').forEach(s=>s.style.color='rgba(255,255,255,.2)');
+  if(id){
+    const e=editors.find(x=>x.id===id);
+    if(e){
+      document.getElementById('f-name').value=e.name;
+      document.getElementById('f-un').value=e.username;
+      document.getElementById('f-ph').value=e.phone;
+      document.getElementById('f-em').value=e.email;
+      document.getElementById('f-ci').value=e.city;
+      document.getElementById('f-ex').value=e.experience;
+      document.getElementById('f-pr').value=e.price;
+      document.getElementById('f-po').value=e.portfolio||'';
+      document.getElementById('f-no').value=e.notes||'';
+      document.getElementById('f-sl').value=e.skillLevel;
+      document.getElementById('f-av2').value=e.availability;
+      document.getElementById('f-dl').value=e.deliverySpeed;
+      selET=[...e.editingTypes];selSW=[...e.software];curRating=e.rating;setStar(e.rating);
+    }
+  }
+  buildChips('et-pick',ET,selET,'bl');buildChips('sw-pick',SW,selSW,'pu');
+  document.getElementById('form-modal').classList.remove('hidden');
+}
+function closeForm(){document.getElementById('form-modal').classList.add('hidden');}
+function saveEditor(){
+  const name=document.getElementById('f-name').value.trim();
+  if(!name){notify('Name required!',false);return;}
+  const e={id:editId||Date.now(),name,username:document.getElementById('f-un').value.trim(),phone:document.getElementById('f-ph').value.trim(),email:document.getElementById('f-em').value.trim(),city:document.getElementById('f-ci').value.trim(),experience:document.getElementById('f-ex').value.trim(),price:document.getElementById('f-pr').value.trim(),portfolio:document.getElementById('f-po').value.trim(),notes:document.getElementById('f-no').value.trim(),skillLevel:document.getElementById('f-sl').value,availability:document.getElementById('f-av2').value,deliverySpeed:document.getElementById('f-dl').value,editingTypes:[...selET],software:[...selSW],rating:curRating,favorite:editId?(editors.find(x=>x.id===editId)||{}).favorite||false:false,source:'Manual'};
+  if(editId)editors=editors.map(x=>x.id===editId?e:x);else editors.push(e);
+  saveAll();closeForm();notify(editId?'Updated!':'Editor added!');renderDashboard();renderEditors();renderFav();
+}
+function delEditor(id){if(!confirm('Delete?'))return;editors=editors.filter(e=>e.id!==id);saveAll();notify('Deleted',false);renderDashboard();renderEditors();renderFav();}
+function toggleFav(id){editors=editors.map(e=>e.id===id?{...e,favorite:!e.favorite}:e);saveAll();renderDashboard();renderEditors();renderFav();}
+
+function openProfile(id){
+  const e=editors.find(x=>x.id===id);if(!e)return;
+  document.getElementById('profile-content').innerHTML=
+    '<div style="display:flex;align-items:center;gap:14px;margin-bottom:16px">'+
+      '<div class="avatar grad" style="width:56px;height:56px;border-radius:14px;font-size:18px">'+ini(e.name)+'</div>'+
+      '<div><div style="font-weight:800;font-size:17px">'+e.name+'</div>'+
+      '<div style="color:#60a5fa;font-size:12px">'+e.username+'</div>'+
+      '<div>'+stars(e.rating)+'</div></div>'+
+    '</div>'+
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">'+
+      [['📍',e.city],['💼',e.experience],['💰','₹'+e.price+'/video'],['⚡',e.deliverySpeed],['📧',e.email],['📱',e.phone]].map(([ic,vl])=>'<div style="background:rgba(255,255,255,.05);border-radius:9px;padding:8px 10px;font-size:12px;color:rgba(255,255,255,.7)">'+ic+' '+vl+'</div>').join('')+
+    '</div>'+
+    (e.editingTypes.length?'<div style="margin-bottom:10px"><div style="font-size:10px;color:rgba(255,255,255,.35);margin-bottom:5px">EDITING TYPES</div><div style="display:flex;flex-wrap:wrap;gap:4px">'+e.editingTypes.map(t=>'<span class="badge" style="background:rgba(59,130,246,.18);color:#60a5fa;border-color:rgba(59,130,246,.3)">'+t+'</span>').join('')+'</div></div>':'')+
+    (e.software.length?'<div style="margin-bottom:10px"><div style="font-size:10px;color:rgba(255,255,255,.35);margin-bottom:5px">SOFTWARE</div><div style="display:flex;flex-wrap:wrap;gap:4px">'+swChips(e.software)+'</div></div>':'')+
+    (e.notes?'<div style="background:rgba(255,255,255,.04);border-radius:9px;padding:10px;margin-bottom:10px;font-size:12px;color:rgba(255,255,255,.6)">'+e.notes+'</div>':'')+
+    (e.portfolio?'<a href="'+e.portfolio+'" target="_blank" class="grad" style="display:block;text-align:center;padding:10px;border-radius:10px;text-decoration:none;font-size:13px;font-weight:700;margin-bottom:4px">View Portfolio ↗</a>':'')+
+    (e.source?'<div style="text-align:center;margin-top:8px">'+sourceBadge(e.source)+'</div>':'');
+  document.getElementById('profile-modal').classList.remove('hidden');
+}
+
+function exportCSV(){
+  const h=['Name','Username','Phone','Email','City','Experience','Skill','Availability','Price','Rating','Delivery','Software','Editing Types','Portfolio','Notes','Source'];
+  const rows=editors.map(e=>[e.name,e.username,e.phone,e.email,e.city,e.experience,e.skillLevel,e.availability,e.price,e.rating,e.deliverySpeed,e.software.join('|'),e.editingTypes.join('|'),e.portfolio,e.notes,e.source||'Manual']);
+  const csv=[h,...rows].map(r=>r.map(c=>'"'+String(c||'').replace(/"/g,'""')+'"').join(',')).join('\n');
+  const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);a.download='editx_editors.csv';a.click();
+  notify('Exported!');
+}
+
+document.getElementById('form-modal').addEventListener('click',function(e){if(e.target===this)closeForm();});
+document.getElementById('profile-modal').addEventListener('click',function(e){if(e.target===this)document.getElementById('profile-modal').classList.add('hidden');});
+
+renderDashboard();
+</script>
+</body>
+</html>
